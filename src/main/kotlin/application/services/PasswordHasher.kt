@@ -6,3 +6,7 @@ import domain.identity.PasswordCredential
 fun interface PasswordHasher {
     fun hash(password: String): PasswordCredential
 }
+
+fun interface PasswordVerifier {
+    fun matches(password: String, credential: PasswordCredential?): Boolean
+}

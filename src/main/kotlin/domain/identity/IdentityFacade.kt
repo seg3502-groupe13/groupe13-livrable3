@@ -9,6 +9,15 @@ class IdentityFacade(
     private val factory: AccountFactory,
     private val events: DomainEventEmitter,
 ) {
+    fun findByEmail(email: String): Account? {
+        val address = try {
+            EmailAddress.from(email)
+        } catch (_: DomainRejection) {
+            return null
+        }
+        return accounts.findByEmail(address)
+    }
+
     fun prepareAccount(email: String, hashPassword: () -> PasswordCredential): Account {
         val address = EmailAddress.from(email)
         if (accounts.findByEmail(address) != null) {

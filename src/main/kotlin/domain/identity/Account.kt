@@ -22,7 +22,12 @@ data class PasswordCredential(val encoded: String) {
     override fun toString(): String = "PasswordCredential([masqué])"
 }
 
-class Account(val id: String, val email: EmailAddress, val credential: PasswordCredential)
+class Account(
+    val id: String,
+    val email: EmailAddress,
+    val credential: PasswordCredential,
+    val isAdministrator: Boolean = false,
+)
 
 data class SessionAccount(val accountId: String, val isAdministrator: Boolean = false)
 

@@ -19,7 +19,9 @@ class RegisterHikerImplementation(
     override fun registerHiker(query: RegisterHikerQuery): String {
         val now = clock.instant()
         hikers.checkInvitation(query.invitationCode)
-        if (query.password.isBlank()) throw DomainRejection("Le mot de passe est obligatoire.")
+        if (query.password.isBlank() || query.password.length > 4096) {
+            throw DomainRejection("Le mot de passe est obligatoire et doit contenir au plus 4096 caractères.")
+        }
         val profile = query.profile.toDomain()
         val waiver = hikers.prepareWaiver(
             query.dateOfBirth,

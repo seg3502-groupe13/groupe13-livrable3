@@ -16,6 +16,7 @@ fun interface HikerFactory {
 
 interface HikerRepository {
     fun find(id: String): Hiker?
+    fun all(): List<Hiker>
     fun save(hiker: Hiker)
 }
 

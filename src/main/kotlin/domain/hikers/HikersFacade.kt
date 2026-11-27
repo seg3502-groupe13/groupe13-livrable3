@@ -14,6 +14,9 @@ class HikersFacade(
     @Synchronized
     fun find(id: String): Hiker? = hikers.find(id)
 
+    @Synchronized
+    fun all(): List<Hiker> = hikers.all()
+
     fun checkInvitation(code: String) {
         if (code.isBlank() || !invitations.isValid(code)) {
             throw DomainRejection("Le code d'invitation est invalide.")

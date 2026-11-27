@@ -11,6 +11,7 @@ interface RegistrationRepository {
 
     /** Returns registrations in creation order, including when timestamps are equal. */
     fun findByHike(hikeId: String): List<Registration>
+    fun findByHiker(hikerId: String): List<Registration>
 
     fun save(registration: Registration)
 }

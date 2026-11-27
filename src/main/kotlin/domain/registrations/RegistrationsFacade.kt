@@ -26,6 +26,8 @@ class RegistrationsFacade(
 ) {
     fun find(id: String): Registration? = repository.find(id)
 
+    fun forHiker(hikerId: String): List<Registration> = repository.findByHiker(hikerId)
+
     fun confirmed(hikeId: String): List<Registration> =
         repository.findByHike(hikeId).filter { it.status == RegistrationStatus.CONFIRMED }
 

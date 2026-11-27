@@ -14,6 +14,9 @@ class RegistrationStore : RegistrationRepository {
     override fun findByHike(hikeId: String): List<Registration> =
         registrations.values.filter { it.hikeId == hikeId }
 
+    override fun findByHiker(hikerId: String): List<Registration> =
+        registrations.values.filter { it.hikerId == hikerId }
+
     override fun save(registration: Registration) {
         registrations[registration.id] = registration
     }

@@ -24,7 +24,7 @@ class TestHikerRepository(initial: List<Hiker>) : HikerRepository {
         hikers[hiker.id] = hiker
     }
 
-    fun all(): List<Hiker> = hikers.values.toList()
+    override fun all(): List<Hiker> = hikers.values.toList()
 }
 
 class TestHikers(

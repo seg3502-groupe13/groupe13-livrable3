@@ -6,10 +6,13 @@ import java.time.LocalDate
 /** Read-only access to the last verified NCC records available locally. */
 fun interface TrailRepository {
     fun find(trailId: String): Trail?
+    fun all(): List<Trail> = emptyList()
 }
 
 class TrailsFacade(private val repository: TrailRepository) {
     fun cached(trailId: String): Trail? = repository.find(trailId)
+
+    fun catalogue(): List<Trail> = repository.all()
 
     fun forHike(trailId: String, date: LocalDate, trail: Trail?): TrailSnapshot {
         if (trail == null || trail.id != trailId || trail.name.isBlank() || trail.meetingPoint.isBlank()) {

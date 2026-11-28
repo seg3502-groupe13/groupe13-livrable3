@@ -18,6 +18,7 @@ class NotificationsFacade(
     private val factory: NotificationFactory,
     private val delivery: NotificationDelivery,
     private val events: DomainEventEmitter,
+    private val sendNoticesImmediately: Boolean = true,
 ) {
     fun signUp(hike: Hike, hiker: Hiker, registrationId: String, waitingListPosition: Int?, now: Instant) {
         if (waitingListPosition == null) {
@@ -52,10 +53,25 @@ class NotificationsFacade(
     }
 
     @Synchronized
+    fun reminderNeeded(hikeId: String, hikerId: String): Boolean =
+        repository.find(NotificationKey(NotificationKind.REMINDER, hikeId, hikerId, null))?.status != DeliveryStatus.SENT
+
+    @Synchronized
     fun retryPendingNotices(now: Instant) {
-        repository.pending()
-            .filter { it.key.kind != NotificationKind.REMINDER }
-            .forEach { deliver(it, now) }
+        pendingNotices().forEach { deliver(it, now) }
+    }
+
+    @Synchronized
+    fun pendingNotices(): List<Notification> =
+        repository.pending().filter { it.key.kind != NotificationKind.REMINDER }
+
+    @Synchronized
+    fun recordSent(notification: Notification, now: Instant) {
+        val queued = repository.find(notification.key)
+        if (queued?.id == notification.id && queued.status == DeliveryStatus.PENDING) {
+            repository.save(queued.copy(status = DeliveryStatus.SENT))
+            events.emit(NotificationSent(queued.id, now))
+        }
     }
 
     @Synchronized
@@ -74,13 +90,12 @@ class NotificationsFacade(
                 repository.save(it)
                 events.emit(NotificationQueued(it.id, now))
             }
-        deliver(notification, now)
+        if (sendNoticesImmediately || kind == NotificationKind.REMINDER) deliver(notification, now)
     }
 
     private fun deliver(notification: Notification, now: Instant) {
         if (notification.status == DeliveryStatus.PENDING && delivery.send(notification)) {
-            repository.save(notification.copy(status = DeliveryStatus.SENT))
-            events.emit(NotificationSent(notification.id, now))
+            recordSent(notification, now)
         }
     }
 }

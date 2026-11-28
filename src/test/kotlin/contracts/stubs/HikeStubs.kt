@@ -32,6 +32,7 @@ class SequentialHikeFactory : HikeFactory {
 
 class CachedTrails(var trail: Trail? = null) : TrailRepository {
     override fun find(trailId: String): Trail? = trail?.takeIf { it.id == trailId }
+    override fun all(): List<Trail> = listOfNotNull(trail)
 }
 
 class StubNccTrails(var trail: Trail? = null) : NccTrailService {
@@ -40,5 +41,10 @@ class StubNccTrails(var trail: Trail? = null) : NccTrailService {
     override fun find(trailId: String): Trail? {
         if (!available) throw NccUnavailable()
         return trail?.takeIf { it.id == trailId }
+    }
+
+    override fun list(): List<Trail> {
+        if (!available) throw NccUnavailable()
+        return listOfNotNull(trail)
     }
 }

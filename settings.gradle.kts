@@ -1,1 +1,8 @@
-rootProject.name = "groupe13-livrable2"
+pluginManagement {
+    repositories {
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = "groupe13-livrable3"

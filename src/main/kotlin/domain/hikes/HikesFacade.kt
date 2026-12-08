@@ -62,8 +62,12 @@ class HikesFacade(
         saveChange(hike, hike.recordCapacity(remaining, actorId, now))
 
     @Synchronized
-    fun cancel(hike: Hike, reason: String, actorId: String, now: Instant): Hike =
-        saveChange(hike, hike.cancel(reason, actorId, now))
+    fun cancel(hike: Hike, reason: String, actorId: String, now: Instant): Hike {
+        val closedIfDue = hike.close(now)
+        val cancelled = closedIfDue.cancel(reason, actorId, now)
+        saveChange(hike, closedIfDue)
+        return saveChange(closedIfDue, cancelled)
+    }
 
     private fun saveChange(previous: Hike, updated: Hike): Hike {
         if (updated !== previous) {

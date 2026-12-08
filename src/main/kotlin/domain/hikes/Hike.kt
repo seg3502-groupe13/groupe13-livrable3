@@ -73,8 +73,8 @@ class Hike(
     }
 
     internal fun close(now: Instant): Hike =
-        if (acceptsRegistrationStatus() && !now.isBefore(registrationDeadline) && now.isBefore(startAt)) {
-            transition(HikeStatus.CLOSED, SYSTEM_ACTOR, now)
+        if (acceptsRegistrationStatus() && !now.isBefore(registrationDeadline)) {
+            transition(HikeStatus.CLOSED, SYSTEM_ACTOR, registrationDeadline)
         } else {
             this
         }

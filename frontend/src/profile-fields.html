@@ -1,0 +1,32 @@
+<fieldset>
+  <legend>Renseignements personnels</legend>
+  <div class="form-grid">
+    <label>Prénom<input name="firstName" autocomplete="given-name" [(ngModel)]="profile().firstName" required></label>
+    <label>Nom<input name="lastName" autocomplete="family-name" [(ngModel)]="profile().lastName" required></label>
+    <label>Téléphone<input name="phone" type="tel" autocomplete="tel" [(ngModel)]="profile().phone" required></label>
+    <label>Niveau d’habileté
+      <select name="skillLevel" [(ngModel)]="profile().skillLevel" required>
+        @for (skill of skills; track skill[0]) {
+          <option [value]="skill[0]">{{ skill[1] }}</option>
+        }
+      </select>
+    </label>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>Adresse</legend>
+  <div class="form-grid">
+    <label class="wide">Rue et numéro<input name="street" autocomplete="street-address" [(ngModel)]="profile().address.street" required></label>
+    <label>Ville<input name="city" autocomplete="address-level2" [(ngModel)]="profile().address.city" required></label>
+    <label>Province<input name="province" autocomplete="address-level1" [(ngModel)]="profile().address.province" required></label>
+    <label>Code postal<input name="postalCode" autocomplete="postal-code" [(ngModel)]="profile().address.postalCode" required></label>
+    <label>Pays<input name="country" autocomplete="country-name" [(ngModel)]="profile().address.country" required></label>
+  </div>
+</fieldset>
+<fieldset>
+  <legend>Personne à joindre en cas d’urgence</legend>
+  <div class="form-grid">
+    <label>Nom complet<input name="emergencyName" [(ngModel)]="profile().emergencyContact.name" required></label>
+    <label>Téléphone<input name="emergencyPhone" type="tel" [(ngModel)]="profile().emergencyContact.phone" required></label>
+  </div>
+</fieldset>

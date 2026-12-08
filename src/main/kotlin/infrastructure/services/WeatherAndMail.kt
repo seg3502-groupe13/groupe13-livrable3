@@ -2,7 +2,6 @@ package infrastructure.services
 
 import application.services.EmailService
 import application.services.WeatherService
-import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.ObjectMapper
 import domain.hikes.CLUB_ZONE
 import domain.notifications.Notification
@@ -21,7 +20,6 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 
 @Component
 class OpenMeteoWeatherService(
@@ -34,27 +32,23 @@ class OpenMeteoWeatherService(
     override fun forecast(meetingPoint: String, startAt: Instant): Precipitation? {
         val position = coordinates.find(meetingPoint)?.groupValues ?: return null
         val day = startAt.atZone(CLUB_ZONE).toLocalDate()
-        val hour = startAt.truncatedTo(ChronoUnit.HOURS).epochSecond
         return try {
-            val query = "latitude=${position[1]}&longitude=${position[2]}&hourly=rain,showers,snowfall" +
-                "&start_date=$day&end_date=$day&timezone=America%2FToronto&timeformat=unixtime"
+            val query = "latitude=${position[1]}&longitude=${position[2]}&daily=rain_sum,showers_sum,snowfall_sum" +
+                "&start_date=$day&end_date=$day&timezone=America%2FToronto"
             val request = HttpRequest.newBuilder(URI.create("$endpoint?$query")).timeout(Duration.ofSeconds(3)).build()
             val response = client.send(request, HttpResponse.BodyHandlers.ofString())
             if (response.statusCode() != 200) return null
-            val hourly = json.readTree(response.body()).path("hourly")
-            val index = hourly.path("time").indexOfFirst { it.asLong() == hour }
-            if (index < 0) return null
-            val rain = hourly.path("rain").path(index)
-            val showers = hourly.path("showers").path(index)
-            val snow = hourly.path("snowfall").path(index)
+            val daily = json.readTree(response.body()).path("daily")
+            if (daily.path("time").path(0).asText() != day.toString()) return null
+            val rain = daily.path("rain_sum").path(0)
+            val showers = daily.path("showers_sum").path(0)
+            val snow = daily.path("snowfall_sum").path(0)
             if (listOf(rain, showers, snow).any { !it.isNumber }) return null
             when {
                 snow.asDouble() > 0 -> Precipitation.SNOW
                 rain.asDouble() > 0 || showers.asDouble() > 0 -> Precipitation.RAIN
                 else -> Precipitation.NONE
             }
-        } catch (_: JsonProcessingException) {
-            null
         } catch (_: IOException) {
             null
         } catch (_: IllegalArgumentException) {

@@ -1,0 +1,35 @@
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${CAR_WEB_PORT:-4200}:80"
+    depends_on:
+      - backend
+
+  backend:
+    build: .
+    environment:
+      CAR_BIND_ADDRESS: 0.0.0.0
+      CAR_DB_PATH: /app/data/car-hms
+      CAR_DB_USER: ${CAR_DB_USER:-car_app}
+      CAR_DB_CIPHER_PASSWORD: "${CAR_DB_CIPHER_PASSWORD:-}"
+      CAR_DB_PASSWORD: "${CAR_DB_PASSWORD:-}"
+      CAR_DEMO_ENABLED: "${CAR_DEMO_ENABLED:-true}"
+      CAR_INVITATION_CODES: "${CAR_INVITATION_CODES:-}"
+      CAR_SMTP_HOST: mail
+      CAR_SMTP_PORT: "1025"
+      CAR_WEATHER_URL: ${CAR_WEATHER_URL:-https://api.open-meteo.com/v1/forecast}
+    volumes:
+      - car-data:/app/data
+      - car-keys:/app/keys
+    depends_on:
+      - mail
+
+  mail:
+    image: axllent/mailpit:v1.34.0
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  car-data:
+  car-keys:

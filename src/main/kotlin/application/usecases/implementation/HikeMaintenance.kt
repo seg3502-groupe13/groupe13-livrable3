@@ -26,11 +26,11 @@ class HikeMaintenance(
         val now = clock.instant()
         return buildList {
             for (hike in hikes.all()) {
-                if (hike.status == HikeStatus.CANCELLED || !hike.startAt.isAfter(now)) continue
+                if (hike.status == HikeStatus.CANCELLED) continue
                 if ((hike.status == HikeStatus.OPEN || hike.status == HikeStatus.FULL) && now >= hike.registrationDeadline) {
                     add(HikeTask(hike.id, HikeJob.CLOSE))
                 }
-                if (now >= reminderDue(hike.startAt)) add(HikeTask(hike.id, HikeJob.REMINDER))
+                if (now >= reminderDue(hike.startAt) && now < hike.startAt) add(HikeTask(hike.id, HikeJob.REMINDER))
             }
         }
     }

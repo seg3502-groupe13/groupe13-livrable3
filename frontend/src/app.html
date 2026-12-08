@@ -1,0 +1,323 @@
+<header class="site-header">
+  <div class="shell header-row">
+    <button type="button" class="brand" (click)="go('hikes')" [disabled]="pending()">Club de randonnée Cairn</button>
+    <div class="account-actions">
+      @if (session()) {
+        <span>{{ role() }}</span>
+        <button type="button" class="header-button" (click)="signOut()" [disabled]="pending()">Se déconnecter</button>
+      } @else {
+        <button type="button" class="header-button" (click)="go('sign-in')" [disabled]="pending()">Se connecter</button>
+        <button type="button" class="header-button" (click)="go('register')" [disabled]="pending()">Créer un compte</button>
+      }
+    </div>
+  </div>
+</header>
+
+<nav class="site-nav" aria-label="Navigation principale">
+  <div class="shell nav-row">
+    <button type="button" (click)="go('hikes')" [attr.aria-current]="page() === 'hikes' ? 'page' : null" [disabled]="pending()">Randonnées</button>
+    @if (session()?.isHiker) {
+      <button type="button" (click)="go('registrations')" [attr.aria-current]="page() === 'registrations' ? 'page' : null" [disabled]="pending()">Mes inscriptions</button>
+      <button type="button" (click)="go('profile')" [attr.aria-current]="page() === 'profile' ? 'page' : null" [disabled]="pending()">Mon profil</button>
+    }
+    @if (session()?.isOrganizer) {
+      <button type="button" (click)="go('create')" [attr.aria-current]="page() === 'create' ? 'page' : null" [disabled]="pending()">Créer une randonnée</button>
+    }
+    @if (session()?.isOrganizer || session()?.isAdministrator) {
+      <button type="button" (click)="go('manage')" [attr.aria-current]="page() === 'manage' ? 'page' : null" [disabled]="pending()">Gestion des randonnées</button>
+    }
+    @if (session()?.isAdministrator) {
+      <button type="button" (click)="go('members')" [attr.aria-current]="page() === 'members' ? 'page' : null" [disabled]="pending()">Membres</button>
+      <button type="button" (click)="go('report')" [attr.aria-current]="page() === 'report' ? 'page' : null" [disabled]="pending()">Rapports</button>
+    }
+  </div>
+</nav>
+
+<main class="shell" [attr.aria-busy]="pending()">
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+
+  @switch (page()) {
+    @case ('hikes') {
+      <h1>Randonnées ouvertes</h1>
+      <form class="filters panel" (ngSubmit)="search()">
+        <label>Nom du sentier<input name="trailName" type="search" [(ngModel)]="filters.trailName"></label>
+        <label>Date<input name="date" type="date" [(ngModel)]="filters.date"></label>
+        <label>Difficulté
+          <select name="difficulty" [(ngModel)]="filters.difficulty">
+            <option value="">Toutes</option>
+            @for (difficulty of difficultyOptions; track difficulty[0]) {
+              <option [value]="difficulty[0]">{{ difficulty[1] }}</option>
+            }
+          </select>
+        </label>
+        <button type="submit" [disabled]="pending()">Rechercher</button>
+      </form>
+
+      <div class="card-grid">
+        @for (hike of hikes(); track hike.hikeId) {
+          <article class="panel hike-card">
+            <div class="card-header">
+              <h2>{{ hike.title }}</h2>
+              <span class="status" [class.status-muted]="hike.status === 'FULL'">{{ hikeStatuses[hike.status] }}</span>
+            </div>
+            <p class="trail-name">{{ hike.trailName }} · {{ difficulties[hike.difficulty] }}</p>
+            <p class="description">{{ hike.description }}</p>
+            <dl class="details">
+              <dt>Départ</dt><dd><time [attr.datetime]="hike.startsAt">{{ clubTime(hike.startsAt) }}</time></dd>
+              <dt>Rendez-vous</dt><dd>{{ hike.startingPoint }}</dd>
+              <dt>Durée</dt><dd>{{ hike.expectedDurationMinutes }} min</dd>
+              <dt>Échéance</dt><dd><time [attr.datetime]="hike.registrationDeadline">{{ clubTime(hike.registrationDeadline) }}</time></dd>
+              <dt>Places libres</dt><dd>{{ hike.remainingPlaces }} / {{ hike.capacity }}</dd>
+              <dt>Organisateur</dt><dd>{{ hike.organizerDisplayName }}</dd>
+            </dl>
+            @if (hike.matchesMySkill !== null) {
+              <p class="suitability" [class.unsuitable]="!hike.matchesMySkill">
+                {{ hike.matchesMySkill ? 'Correspond à votre niveau.' : 'Dépasse votre niveau d’habileté.' }}
+              </p>
+            }
+            @if (session()?.isHiker && hike.matchesMySkill !== false) {
+              @if (signupId === hike.hikeId) {
+                <div class="confirmation">
+                  @if (hike.status === 'FULL') { <p>La randonnée est complète. Voulez-vous rejoindre la liste d’attente?</p> }
+                  <div class="actions">
+                    <button type="button" (click)="signUp(hike.hikeId)" [disabled]="pending()">Confirmer l’inscription</button>
+                    <button type="button" class="secondary" (click)="signupId = ''" [disabled]="pending()">Retour</button>
+                  </div>
+                </div>
+              } @else {
+                <button type="button" (click)="signupId = hike.hikeId" [disabled]="pending()">S’inscrire</button>
+              }
+            }
+          </article>
+        } @empty {
+          @if (!pending() && !error()) { <p class="empty">Aucune randonnée ne correspond à la recherche.</p> }
+        }
+      </div>
+    }
+
+    @case ('sign-in') {
+      <h1>Connexion</h1>
+      <form class="panel form-panel compact" ngNativeValidate (ngSubmit)="signIn()">
+        <label>Courriel<input name="email" type="email" autocomplete="username" [(ngModel)]="login.email" required></label>
+        <label>Mot de passe<input name="password" type="password" autocomplete="current-password" [(ngModel)]="login.password" required></label>
+        <button type="submit" [disabled]="pending()">Se connecter</button>
+      </form>
+    }
+
+    @case ('register') {
+      <h1>Créer un compte</h1>
+      <form class="panel form-panel" ngNativeValidate (ngSubmit)="register()">
+        <fieldset>
+          <legend>Compte du randonneur</legend>
+          <div class="form-grid">
+            <label>Code d’invitation<input name="invitationCode" [(ngModel)]="registration.invitationCode" required></label>
+            <label>Date de naissance<input name="dateOfBirth" type="date" autocomplete="bday" [max]="today" [(ngModel)]="registration.dateOfBirth" required></label>
+            <label>Courriel<input name="registrationEmail" type="email" autocomplete="username" [(ngModel)]="registration.email" required></label>
+            <label>Mot de passe<input name="registrationPassword" type="password" autocomplete="new-password" [(ngModel)]="registration.password" required></label>
+          </div>
+        </fieldset>
+        <app-profile-fields [profile]="registration.profile" />
+        <fieldset>
+          <legend>Décharge de responsabilité</legend>
+          <div class="form-grid">
+            @if (requiresGuardian) {
+              <label class="wide">Nom du tuteur légal<input name="legalGuardianName" [(ngModel)]="registration.legalGuardianName" required></label>
+            }
+            <label class="wide check-label">
+              <input name="accepted" type="checkbox" [(ngModel)]="registration.accepted" required>
+              <span>{{ requiresGuardian
+                ? 'En tant que tuteur légal, j’accepte la décharge de responsabilité pour la participation du mineur aux randonnées du club.'
+                : 'J’accepte la décharge de responsabilité pour ma participation aux randonnées du club.' }}</span>
+            </label>
+          </div>
+        </fieldset>
+        <button type="submit" [disabled]="pending()">Créer mon compte</button>
+      </form>
+    }
+
+    @case ('registrations') {
+      <h1>Mes inscriptions</h1>
+      <div class="card-grid">
+        @for (item of registrations(); track item.registrationId) {
+          <article class="panel hike-card">
+            <div class="card-header">
+              <h2>{{ item.hikeTitle }}</h2>
+              <span class="status" [class.status-muted]="item.status !== 'CONFIRMED'">{{ registrationStatuses[item.status] }}</span>
+            </div>
+            @if (item.waitingListPosition !== null) { <p>Position dans la liste d’attente · {{ item.waitingListPosition }}</p> }
+            @if (item.canCancel) {
+              @if (cancelRegistrationId === item.registrationId) {
+                <div class="actions">
+                  <button type="button" class="danger" (click)="cancelRegistration(item.registrationId)" [disabled]="pending()">Confirmer l’annulation</button>
+                  <button type="button" class="secondary" (click)="cancelRegistrationId = ''" [disabled]="pending()">Retour</button>
+                </div>
+              } @else {
+                <button type="button" class="secondary" (click)="cancelRegistrationId = item.registrationId" [disabled]="pending()">Annuler l’inscription</button>
+              }
+            }
+          </article>
+        } @empty {
+          @if (!pending() && !error()) { <p class="empty">Vous n’avez aucune inscription.</p> }
+        }
+      </div>
+    }
+
+    @case ('profile') {
+      <h1>Mon profil</h1>
+      @if (personal(); as profile) {
+        <form class="panel form-panel" ngNativeValidate (ngSubmit)="updateProfile()">
+          <dl class="details">
+            <dt>Courriel</dt><dd>{{ profile.email }}</dd>
+            <dt>Date de naissance</dt><dd>{{ profile.dateOfBirth }}</dd>
+            <dt>Adhésion</dt><dd>{{ memberships[profile.membershipStatus] }}</dd>
+            @if (profile.organizerCertification; as certificate) {
+              <dt>Certification</dt><dd>{{ certificate.certificateNumber }}, valide jusqu’au {{ certificate.expiresOn }}</dd>
+              <dt>Difficulté maximale</dt><dd>{{ difficulties[certificate.maximumDifficulty] }}</dd>
+            }
+          </dl>
+          <app-profile-fields [profile]="profile.profile" />
+          <button type="submit" [disabled]="pending()">Enregistrer le profil</button>
+        </form>
+      }
+    }
+
+    @case ('create') {
+      <h1>Créer une randonnée</h1>
+      <form class="panel form-panel" ngNativeValidate (ngSubmit)="createHike()">
+        <div class="form-grid">
+          <label class="wide">Titre<input name="title" [(ngModel)]="newHike.title" required></label>
+          <label class="wide">Description<textarea name="description" rows="3" [(ngModel)]="newHike.description" required></textarea></label>
+          <label class="wide">Sentier CCN
+            <select name="trailId" [(ngModel)]="newHike.trailId" required>
+              <option value="">Choisir un sentier</option>
+              @for (trail of trails(); track trail.id) {
+                <option [value]="trail.id">{{ trail.name }} · {{ difficulties[trail.difficulty] }} · {{ trail.meetingPoint }} ({{ trail.id }})</option>
+              }
+            </select>
+          </label>
+          <label>Date et heure du départ<input name="startsAt" type="datetime-local" [(ngModel)]="newHike.startsAt" required></label>
+          <label>Date et heure limite d’inscription<input name="registrationDeadline" type="datetime-local" [(ngModel)]="newHike.registrationDeadline" required></label>
+          <label>Durée prévue (min)<input name="expectedDurationMinutes" type="number" min="1" step="1" [(ngModel)]="newHike.expectedDurationMinutes" required></label>
+          <label>Capacité<input name="capacity" type="number" min="1" step="1" [(ngModel)]="newHike.capacity" required></label>
+        </div>
+        <p class="hint">Heure d’Ottawa–Gatineau. L’échéance doit tomber dans les 14 jours précédant le départ.</p>
+        <button type="submit" [disabled]="pending()">Créer la randonnée</button>
+      </form>
+    }
+
+    @case ('manage') {
+      <h1>Gestion des randonnées</h1>
+      <div class="card-grid">
+        @for (hike of managedHikes(); track hike.hikeId) {
+          <article class="panel hike-card">
+            <div class="card-header">
+              <h2>{{ hike.title }}</h2>
+              <span class="status" [class.status-muted]="hike.status !== 'OPEN'">{{ hikeStatuses[hike.status] }}</span>
+            </div>
+            <dl class="details">
+              <dt>Sentier</dt><dd>{{ hike.trailName }}</dd>
+              <dt>Départ</dt><dd><time [attr.datetime]="hike.startsAt">{{ clubTime(hike.startsAt) }}</time></dd>
+              <dt>Échéance</dt><dd><time [attr.datetime]="hike.registrationDeadline">{{ clubTime(hike.registrationDeadline) }}</time></dd>
+            </dl>
+            @if (cancelHikeId === hike.hikeId) {
+              <form class="confirmation" ngNativeValidate (ngSubmit)="cancelHike(hike.hikeId)">
+                <label>Motif de l’annulation<textarea name="cancellationReason" rows="2" [(ngModel)]="cancellationReason" required></textarea></label>
+                <div class="actions">
+                  <button type="submit" class="danger" [disabled]="pending()">Confirmer l’annulation</button>
+                  <button type="button" class="secondary" (click)="cancelHikeId = ''" [disabled]="pending()">Retour</button>
+                </div>
+              </form>
+            } @else {
+              <button type="button" class="secondary" (click)="selectCancellation(hike.hikeId)" [disabled]="pending()">Annuler la randonnée</button>
+            }
+            @if (session()?.isAdministrator && schedulerEnabled()) {
+              <fieldset class="scheduler">
+                <legend>Commandes de démonstration</legend>
+                <div class="actions">
+                  @if (hike.status === 'OPEN' || hike.status === 'FULL') {
+                    <button type="button" class="secondary" (click)="triggerScheduler(hike.hikeId, 'close')" [disabled]="pending()">Déclencher la fermeture</button>
+                  }
+                  <button type="button" class="secondary" (click)="triggerScheduler(hike.hikeId, 'reminder')" [disabled]="pending()">Déclencher le rappel</button>
+                </div>
+              </fieldset>
+            }
+          </article>
+        } @empty {
+          @if (!pending() && !error()) { <p class="empty">Aucune randonnée à venir.</p> }
+        }
+      </div>
+    }
+
+    @case ('members') {
+      <h1>Membres</h1>
+      <div class="panel form-panel">
+        <label>Randonneur
+          <select [ngModel]="selectedMemberId" (ngModelChange)="selectMember($event)" [disabled]="pending()">
+            <option value="">Choisir un randonneur</option>
+            @for (member of members(); track member.id) {
+              <option [value]="member.id">{{ member.name }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      @if (currentMember(); as member) {
+        <form class="panel form-panel" ngNativeValidate (ngSubmit)="updateMembership(member.id)">
+          <h2>Adhésion de {{ member.name }}</h2>
+          <label>Statut d’adhésion
+            <select name="membership" [(ngModel)]="membership" required>
+              @for (option of membershipOptions; track option[0]) {
+                <option [value]="option[0]">{{ option[1] }}</option>
+              }
+            </select>
+          </label>
+          <button type="submit" [disabled]="pending()">Enregistrer l’adhésion</button>
+        </form>
+        <form class="panel form-panel" ngNativeValidate (ngSubmit)="updateCertification(member.id)">
+          <h2>Certification d’organisateur</h2>
+          <div class="form-grid">
+            <label>Numéro de certificat<input name="certificateNumber" [(ngModel)]="certification.certificateNumber" required></label>
+            <label>Difficulté maximale
+              <select name="maximumDifficulty" [(ngModel)]="certification.maximumDifficulty" required>
+                @for (option of difficultyOptions; track option[0]) {
+                  <option [value]="option[0]">{{ option[1] }}</option>
+                }
+              </select>
+            </label>
+            <label>Date de délivrance<input name="issuedOn" type="date" [(ngModel)]="certification.issuedOn" required></label>
+            <label>Date d’expiration<input name="expiresOn" type="date" [(ngModel)]="certification.expiresOn" required></label>
+          </div>
+          <button type="submit" [disabled]="pending()">Enregistrer la certification</button>
+        </form>
+      }
+    }
+
+    @case ('report') {
+      <h1>Rapport d’utilisation des sentiers</h1>
+      <form class="panel form-panel" ngNativeValidate (ngSubmit)="generateReport()">
+        <div class="form-grid">
+          <label class="wide">Sentier CCN
+            <select name="reportTrail" [(ngModel)]="reportQuery.trailId" required>
+              <option value="">Choisir un sentier</option>
+              @for (trail of trails(); track trail.id) { <option [value]="trail.id">{{ trail.name }} ({{ trail.id }})</option> }
+            </select>
+          </label>
+          <label>Début de la période<input name="reportStart" type="date" [(ngModel)]="reportQuery.start" required></label>
+          <label>Fin de la période<input name="reportEnd" type="date" [min]="reportQuery.start" [(ngModel)]="reportQuery.end" required></label>
+        </div>
+        <button type="submit" [disabled]="pending()">Générer le rapport</button>
+      </form>
+      @if (report(); as result) {
+        <section class="panel form-panel" aria-labelledby="report-heading">
+          <h2 id="report-heading">Résultats</h2>
+          <dl class="report-stats">
+            <div><dt>Randonnées</dt><dd>{{ result.hikes }}</dd></div>
+            <div><dt>Participants</dt><dd>{{ result.participants }}</dd></div>
+            <div><dt>Randonnées annulées</dt><dd>{{ result.cancelledHikes }}</dd></div>
+          </dl>
+        </section>
+      }
+    }
+  }
+  @if (pending()) { <p class="hint" role="status">Chargement…</p> }
+</main>

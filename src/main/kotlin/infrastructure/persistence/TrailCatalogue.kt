@@ -51,15 +51,12 @@ class JdbcTrailRepository(private val jdbc: JdbcTemplate) : TrailRepository {
         val features: JsonNode = ClassPathResource("ccn-trails.json").inputStream.use { json.readTree(it) }
         jdbc.batchUpdate(
             """
-            INSERT INTO trails (id, name, path_type, surface, parking, season, difficulty, sector, portfolio,
-                winter_walking, latitude, longitude)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO trails (id, name, season, difficulty, latitude, longitude)
+            VALUES (?, ?, ?, ?, ?, ?)
             """.trimIndent(),
             features.map { feature ->
-                arrayOf<Any?>(feature["id"].asText(), feature["name"].asText(), feature["type"].intValue(),
-                    feature["surface"].asText(null), feature["parking"].asText(null), feature["season"].asText(),
-                    feature["difficulty"].asText(), feature["sector"].asText(null), feature["portfolio"].asText(null),
-                    feature["winterWalking"].asBoolean(), feature["latitude"].asDouble(), feature["longitude"].asDouble())
+                arrayOf<Any?>(feature["id"].asText(), feature["name"].asText(), feature["season"].asText(),
+                    feature["difficulty"].asText(), feature["latitude"].asDouble(), feature["longitude"].asDouble())
             },
         )
     }

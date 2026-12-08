@@ -36,17 +36,13 @@ CREATE TABLE IF NOT EXISTS invitation_codes (
 CREATE TABLE IF NOT EXISTS trails (
     id VARCHAR PRIMARY KEY,
     name VARCHAR NOT NULL,
-    path_type INTEGER,
-    surface VARCHAR,
-    parking VARCHAR,
     season VARCHAR NOT NULL,
     difficulty VARCHAR NOT NULL,
-    sector VARCHAR,
-    portfolio VARCHAR,
-    winter_walking BOOLEAN NOT NULL,
     latitude DOUBLE PRECISION NOT NULL,
     longitude DOUBLE PRECISION NOT NULL
 );
+
+ALTER TABLE trails ALTER COLUMN IF EXISTS winter_walking DROP NOT NULL;
 
 CREATE TABLE IF NOT EXISTS hikes (
     id VARCHAR PRIMARY KEY,

@@ -38,3 +38,11 @@ docker compose up -d --force-recreate backend frontend
 - **Backend** avec un JDK 21 et `JAVA_HOME` configuré, utiliser `./gradlew test bootJar`. Sous Windows, utiliser `.\gradlew.bat test bootJar`. Le rapport de tests est dans `build/reports/tests/test/index.html`.
 - **Frontend** avec Node.js 22 (à partir de 22.12), exécuter `npm ci` puis `npm run build` dans `frontend`.
 - **Exécution locale** pour démarrer le backend avec `./gradlew bootRun`, définir des valeurs différentes pour `CAR_DB_CIPHER_PASSWORD` et `CAR_DB_PASSWORD`, sans espaces dans la clé de chiffrement, ainsi que `CAR_DEMO_ENABLED=true` pour charger les données de test. Exécuter `npm start` dans `frontend` pour lancer Angular avec le proxy vers le backend sur le port 8080. Le backend utilise un SMTP local au port 1025 par défaut.
+
+## Équipe
+
+| Nom | GitHub |
+| --- | --- |
+| Raphaelle Ghanem | [raphgh](https://github.com/raphgh) |
+| Xavier Lermusieaux | [Egzavyer](https://github.com/Egzavyer) |
+
